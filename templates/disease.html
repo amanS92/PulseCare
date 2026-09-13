@@ -1,0 +1,5 @@
+{% extends "layout.html" %}
+{% block title %}Symptom result | PulseCare{% endblock %}
+{% block content %}
+<section class="panel result-panel"><div class="result-icon">✦</div><div class="eyebrow">Symptom check complete</div><h1>A starting point for care</h1><div class="risk">{{ predicted_disease }}</div><p class="muted">This automated suggestion is not a medical diagnosis. A clinician can help you understand your symptoms in context.</p><div class="result-actions"><a class="button" href="{{ url_for('dashboard') }}">Back to overview</a><a class="button secondary" href="{{ url_for('chatbot') }}">Talk to assistant</a></div></section>
+{% endblock %}

@@ -1,0 +1,13 @@
+{% extends "layout.html" %}
+{% block title %}Sign in | PulseCare{% endblock %}
+{% block content %}
+<div class="auth-shell"><section class="panel auth-card">
+    <a class="brand" href="{{ url_for('index') }}"><span class="brand-mark">+</span><span>Pulse<span class="brand-accent">Care</span></span></a>
+    <div class="eyebrow">Your health, in focus</div><h1>Welcome back.</h1><p>Sign in to review your health signals and keep your care journey moving.</p>
+    <form action="{{ url_for('login') }}" method="POST">
+        <label for="username">Username</label><input id="username" type="text" name="username" autocomplete="username" placeholder="Enter your username" required>
+        <label for="password">Password</label><input id="password" type="password" name="password" autocomplete="current-password" placeholder="Enter your password" required>
+        <button class="form-action" type="submit">Sign in <span>→</span></button>
+    </form><p class="auth-switch">New to PulseCare? <a href="{{ url_for('signup') }}">Create an account</a></p>
+</section></div>
+{% endblock %}

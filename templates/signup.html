@@ -1,0 +1,13 @@
+{% extends "layout.html" %}
+{% block title %}Create account | PulseCare{% endblock %}
+{% block content %}
+<div class="auth-shell"><section class="panel auth-card">
+    <a class="brand" href="{{ url_for('index') }}"><span class="brand-mark">+</span><span>Pulse<span class="brand-accent">Care</span></span></a>
+    <div class="eyebrow">Start your care journey</div><h1>Create your account.</h1><p>Keep your health snapshots, assessments, and notes together in one calm space.</p>
+    <form action="{{ url_for('signup') }}" method="POST">
+        <label for="username">Choose a username</label><input id="username" type="text" name="username" autocomplete="username" placeholder="e.g. alex.jordan" required>
+        <label for="password">Create a password</label><input id="password" type="password" name="password" autocomplete="new-password" placeholder="At least 8 characters" minlength="8" required>
+        <button class="form-action" type="submit">Create account <span>→</span></button>
+    </form><p class="auth-switch">Already have an account? <a href="{{ url_for('index') }}">Sign in</a></p>
+</section></div>
+{% endblock %}

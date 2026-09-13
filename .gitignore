@@ -1,0 +1,13 @@
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.vscode/
+
+# Local application data
+database.db
+
+# Generated model copies in the project root; runtime models live in model/
+/disease_model.pkl
+/health_model.pkl
