@@ -1,20 +1,62 @@
 from flask import Flask, render_template, request, redirect, url_for, session, flash
-import sqlite3, numpy as np, pickle
+from pathlib import Path
+from werkzeug.security import generate_password_hash, check_password_hash
+import hmac, os, pickle, secrets, sqlite3, numpy as np
 from datetime import datetime
 
 app = Flask(__name__)
-app.secret_key = "supersecretkey"
+app.secret_key = os.environ.get('SECRET_KEY') or secrets.token_hex(32)
+app.config.update(
+    SESSION_COOKIE_HTTPONLY=True,
+    SESSION_COOKIE_SAMESITE='Lax',
+    SESSION_COOKIE_SECURE=os.environ.get('APP_ENV') == 'production',
+)
+
+BASE_DIR = Path(__file__).resolve().parent
+DATABASE_PATH = Path(os.environ.get('DATABASE_PATH', BASE_DIR / 'database.db'))
 
 # Load models
-with open('model/health_model.pkl', 'rb') as f:
+with open(BASE_DIR / 'model' / 'health_model.pkl', 'rb') as f:
     health_model = pickle.load(f)
-with open('model/disease_model.pkl', 'rb') as f:
+with open(BASE_DIR / 'model' / 'disease_model.pkl', 'rb') as f:
     disease_model = pickle.load(f)
 
 def get_db_connection():
-    conn = sqlite3.connect('database.db')
+    conn = sqlite3.connect(DATABASE_PATH)
     conn.row_factory = sqlite3.Row
     return conn
+
+def init_db():
+    with get_db_connection() as conn:
+        conn.executescript('''
+            CREATE TABLE IF NOT EXISTS users (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                username TEXT UNIQUE,
+                password TEXT
+            );
+            CREATE TABLE IF NOT EXISTS health_records (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id INTEGER,
+                age REAL,
+                heart_rate REAL,
+                bp REAL,
+                glucose REAL,
+                bmi REAL,
+                risk TEXT,
+                timestamp TEXT,
+                FOREIGN KEY(user_id) REFERENCES users(id)
+            );
+            CREATE TABLE IF NOT EXISTS disease_predictions (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id INTEGER,
+                symptoms TEXT,
+                predicted_disease TEXT,
+                timestamp TEXT,
+                FOREIGN KEY(user_id) REFERENCES users(id)
+            );
+        ''')
+
+init_db()
 
 # -------------------------
 # Authentication
@@ -33,7 +75,10 @@ def signup():
             return render_template('signup.html'), 400
         conn=get_db_connection()
         try:
-            conn.execute("INSERT INTO users(username,password) VALUES(?,?)",(username,password))
+            conn.execute(
+                "INSERT INTO users(username,password) VALUES(?,?)",
+                (username, generate_password_hash(password)),
+            )
             conn.commit()
         except sqlite3.IntegrityError:
             conn.rollback()
@@ -50,12 +95,29 @@ def login():
     username=request.form.get('username', '').strip()
     password=request.form.get('password', '')
     conn=get_db_connection()
-    user=conn.execute("SELECT * FROM users WHERE username=? AND password=?",(username,password)).fetchone()
-    conn.close()
+    user=conn.execute("SELECT * FROM users WHERE username=?",(username,)).fetchone()
     if user:
-        session['user_id']=user['id']
-        session['username']=user['username']
-        return redirect(url_for('dashboard'))
+        stored_password = user['password']
+        try:
+            password_matches = check_password_hash(stored_password, password)
+        except (TypeError, ValueError):
+            password_matches = False
+        if not password_matches and hmac.compare_digest(
+            stored_password.encode('utf-8'), password.encode('utf-8')
+        ):
+            password_matches = True
+            conn.execute(
+                "UPDATE users SET password=? WHERE id=?",
+                (generate_password_hash(password), user['id']),
+            )
+            conn.commit()
+        conn.close()
+        if password_matches:
+            session['user_id']=user['id']
+            session['username']=user['username']
+            return redirect(url_for('dashboard'))
+    else:
+        conn.close()
     flash('Username or password not recognised. Please try again.', 'error')
     return redirect(url_for('index'))
 
@@ -160,4 +222,4 @@ def chatbot():
     return render_template('chatbot.html')
 
 if __name__ == "__main__":
-    app.run(debug=True)
+    app.run(host='0.0.0.0', port=int(os.environ.get('PORT', '5000')), debug=False)
