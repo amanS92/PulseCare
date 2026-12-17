@@ -8,6 +8,8 @@ services:
     envVars:
       - key: APP_ENV
         value: production
+      - key: PYTHON_VERSION
+        value: 3.13.4
       - key: DATABASE_PATH
         value: /tmp/database.db
       - key: SECRET_KEY
